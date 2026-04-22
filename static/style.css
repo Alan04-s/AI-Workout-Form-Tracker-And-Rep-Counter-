@@ -1,0 +1,113 @@
+/* --- YOUR ORIGINAL STYLES --- */
+body {
+    background-color: #0a0a0a;
+    color: #ffffff;
+    font-family: 'Segoe UI', Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+.card {
+    background: #161616;
+    padding: 3rem;
+    border-radius: 20px;
+    border: 2px solid #39ff14;
+    box-shadow: 0 0 20px rgba(57, 255, 20, 0.2);
+    text-align: center;
+    width: 320px; /* Added width to prevent card stretching */
+}
+
+h1, h2 { /* Added h2 to match your setup page */
+    font-size: 2.5rem; /* Balanced size for setup page */
+    letter-spacing: 2px;
+    color: #39ff14;
+    text-shadow: 0 0 10px #39ff14;
+    margin-bottom: 1rem;
+}
+
+.btn {
+    background: #39ff14;
+    color: black;
+    padding: 15px 40px;
+    font-size: 1.2rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: 0.3s;
+    text-decoration: none;
+    display: inline-block;
+}
+
+.btn:hover {
+    transform: scale(1.1);
+    box-shadow: 0 0 30px #39ff14;
+}
+
+select, input {
+    background: #222;
+    color: white;
+    padding: 12px;
+    border: 1px solid #39ff14;
+    border-radius: 8px;
+    margin: 10px 0;
+    width: 100%;
+    box-sizing: border-box; /* Prevents input from overflowing card */
+}
+
+.desc { font-size: 0.85rem; color: #aaa; margin: 15px 0; min-height: 50px; }
+
+/* --- NEW VIDEO POPUP & MODAL STYLES --- */
+
+/* Fixes the enlarged/stretched issue */
+#video-pop { 
+    position: fixed; 
+    bottom: 30px; 
+    right: 30px; 
+    width: 250px; 
+    height: auto; 
+    border: 2px solid #39ff14; 
+    border-radius: 10px; 
+    cursor: pointer; 
+    animation: popIn 0.5s ease-out; 
+    overflow: hidden; 
+    background: #000;
+}
+
+#mini-vid {
+    width: 100%;
+    height: auto;
+    display: block;
+    object-fit: contain; /* Keeps the correct aspect ratio */
+}
+
+/* Modal for the full-screen video with controls */
+#modal { 
+    display: none; 
+    position: fixed; 
+    top: 0; 
+    left: 0; 
+    width: 100%; 
+    height: 100%; 
+    background: rgba(0,0,0,0.95); 
+    justify-content: center; 
+    align-items: center; 
+    z-index: 100; 
+}
+
+#full-vid { 
+    max-width: 80%; 
+    max-height: 80vh; 
+    border-radius: 15px; 
+    border: 2px solid #39ff14;
+}
+
+@keyframes popIn { 
+    from { transform: translateY(100px); opacity: 0; } 
+    to { transform: translateY(0); opacity: 1; } 
+}

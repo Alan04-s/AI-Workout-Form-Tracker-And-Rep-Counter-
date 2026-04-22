@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Workout Results | AI Coach</title>
+    <style>
+        :root {
+            --neon-green: #39ff14;
+            --dark-bg: #050505;
+        }
+
+        body { 
+            background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.8)), 
+                        url("{{ url_for('static', filename='images/gymresult.jpg') }}") no-repeat center center fixed; 
+            background-size: cover;
+            color: #fff; 
+            font-family: 'Segoe UI', Roboto, sans-serif; 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            min-height: 100vh; 
+            margin: 0; 
+            overflow: hidden;
+            text-transform: uppercase;
+        }
+
+        /* --- NEON GLOW DOTS (Denser Field) --- */
+        .neon-dots {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .dot {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: var(--neon-green);
+            border-radius: 50%;
+            filter: blur(2px) drop-shadow(0 0 8px var(--neon-green));
+            opacity: 0;
+            animation: dotGlow 5s infinite ease-in-out;
+        }
+
+        /* Scattered Positions */
+        .d1 { top: 10%; left: 15%; animation-delay: 0s; }
+        .d2 { top: 25%; left: 80%; animation-delay: 1.2s; }
+        .d3 { top: 45%; left: 10%; animation-delay: 2.5s; }
+        .d4 { top: 60%; left: 90%; animation-delay: 0.5s; }
+        .d5 { top: 80%; left: 20%; animation-delay: 3.8s; }
+        .d6 { top: 15%; left: 50%; animation-delay: 2.1s; }
+        .d7 { top: 75%; left: 45%; animation-delay: 1.7s; }
+        .d8 { top: 40%; left: 65%; animation-delay: 4.2s; }
+        .d9 { top: 90%; left: 60%; animation-delay: 0.9s; }
+        .d10 { top: 5%; left: 85%; animation-delay: 3.3s; }
+
+        @keyframes dotGlow {
+            0%, 100% { opacity: 0; transform: scale(0.7); }
+            50% { opacity: 0.5; transform: scale(1.1); }
+        }
+
+        /* --- HUD CORNER BRACKETS --- */
+        .hud-bracket {
+            position: fixed;
+            width: 40px;
+            height: 40px;
+            border: 2px solid var(--neon-green);
+            opacity: 0.3;
+            animation: hudPulse 4s ease-in-out infinite;
+        }
+
+        .top-left { top: 20px; left: 20px; border-right: none; border-bottom: none; }
+        .top-right { top: 20px; right: 20px; border-left: none; border-bottom: none; }
+        .bottom-left { bottom: 20px; left: 20px; border-right: none; border-top: none; }
+        .bottom-right { bottom: 20px; right: 20px; border-left: none; border-top: none; }
+
+        @keyframes hudPulse {
+            0%, 100% { opacity: 0.2; transform: scale(1); }
+            50% { opacity: 0.5; transform: scale(1.05); }
+        }
+
+        .results-container {
+            width: 100%;
+            height: 100vh;
+            background: radial-gradient(circle, rgba(57, 255, 20, 0.08) 0%, rgba(0, 0, 0, 0) 70%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            backdrop-filter: blur(4px);
+            animation: fadeIn 1s ease-out, bgBreath 8s ease-in-out infinite;
+        }
+
+        @keyframes bgBreath {
+            0%, 100% { background-size: 100% 100%; }
+            50% { background-size: 110% 110%; }
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .header-section { text-align: center; margin-bottom: 40px; }
+
+        h1 {
+            font-size: 4rem; margin: 0; letter-spacing: 12px; color: #fff;
+            text-shadow: 0 0 30px var(--neon-green); font-weight: 900;
+        }
+
+        .subtitle {
+            color: var(--neon-green); letter-spacing: 5px; font-size: 1.1rem;
+            margin-top: 10px; opacity: 0.8;
+        }
+
+        .stats-grid { display: flex; gap: 50px; margin-bottom: 50px; align-items: center; }
+        .stat-item { text-align: center; padding: 20px; }
+
+        .stat-value {
+            font-size: 3.5rem; font-weight: 800; display: block; color: #fff;
+            text-shadow: 0 0 20px rgba(255,255,255,0.3);
+        }
+
+        .stat-label { color: var(--neon-green); font-size: 0.9rem; letter-spacing: 3px; margin-top: 5px; }
+
+        .progress-box { position: relative; width: 200px; height: 200px; }
+        .progress-box svg { transform: rotate(-90deg); filter: drop-shadow(0 0 15px var(--neon-green)); }
+        .progress-circle-bg { fill: none; stroke: rgba(255, 255, 255, 0.1); stroke-width: 6; }
+        
+        .progress-circle-bar {
+            fill: none;
+            stroke: var(--neon-green);
+            stroke-width: 6;
+            stroke-linecap: round;
+            stroke-dasharray: 440;
+            stroke-dashoffset: 440;
+            transition: stroke-dashoffset 2s ease-out;
+        }
+
+        .percentage {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 2.2rem; font-weight: 900;
+        }
+
+        .goal-banner {
+            background: rgba(57, 255, 20, 0.1); border-left: 5px solid var(--neon-green);
+            border-right: 5px solid var(--neon-green); padding: 20px 60px;
+            font-size: 1.8rem; font-weight: 700; letter-spacing: 4px; margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(57, 255, 20, 0.1);
+        }
+
+        .quote-container { max-width: 800px; min-height: 80px; text-align: center; }
+        #quoteText { font-size: 1.4rem; color: #aaa; letter-spacing: 2px; font-style: italic; transition: opacity 0.6s; text-transform: none; }
+
+        .nav-section { margin-top: 40px; }
+        .btn-restart {
+            background: transparent; color: var(--neon-green); border: 2px solid var(--neon-green);
+            padding: 18px 50px; font-size: 1.2rem; font-weight: 800; text-decoration: none;
+            border-radius: 0; transition: all 0.3s; letter-spacing: 4px; display: inline-block;
+        }
+
+        .btn-restart:hover {
+            background: var(--neon-green); color: #000;
+            box-shadow: 0 0 40px var(--neon-green); transform: scale(1.05);
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="neon-dots">
+        <div class="dot d1"></div><div class="dot d2"></div>
+        <div class="dot d3"></div><div class="dot d4"></div>
+        <div class="dot d5"></div><div class="dot d6"></div>
+        <div class="dot d7"></div><div class="dot d8"></div>
+        <div class="dot d9"></div><div class="dot d10"></div>
+    </div>
+
+    <div class="hud-bracket top-left"></div>
+    <div class="hud-bracket top-right"></div>
+    <div class="hud-bracket bottom-left"></div>
+    <div class="hud-bracket bottom-right"></div>
+    
+    <div class="results-container" id="resultsData" data-percent="{{ percent }}">
+        
+        <div class="header-section">
+            <h1>WORKOUT COMPLETE</h1>
+            <div class="subtitle">Strong Session. Keep It Going.</div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-item">
+                <span class="stat-value">{{ count }}</span>
+                <span class="stat-label">Total Reps</span>
+            </div>
+
+            <div class="progress-box">
+                <svg width="200" height="200" viewBox="0 0 160 160">
+                    <circle class="progress-circle-bg" cx="80" cy="80" r="70"/>
+                    <circle id="progressCircle" class="progress-circle-bar" cx="80" cy="80" r="70"/>
+                </svg>
+                <div class="percentage">{{ percent }}%</div>
+            </div>
+
+            <div class="stat-item">
+                <span class="stat-value">{{ sets if sets else 1 }}</span>
+                <span class="stat-label">Sets Cleared</span>
+            </div>
+        </div>
+
+        <div class="goal-banner">
+            🔥 TARGET COMPLETED
+        </div>
+
+        <div class="quote-container">
+            <div id="quoteText"></div>
+        </div>
+
+        <div class="nav-section">
+            <a href="/" class="btn-restart">START NEXT SESSION</a>
+        </div>
+    </div>
+
+<script>
+    const resultsContainer = document.getElementById('resultsData');
+    const workoutPercent = parseFloat(resultsContainer.getAttribute('data-percent')) || 0;
+    
+    const circle = document.getElementById('progressCircle');
+    const circumference = 440; 
+    const offset = circumference - (workoutPercent / 100) * circumference;
+    
+    setTimeout(() => {
+        circle.style.strokeDashoffset = offset;
+    }, 100);
+
+    const quotes = [
+        "Effort creates results.", "Progress over perfection.", "Strength is earned.",
+        "Show up every day.", "Hard work compounds.", "Small wins add up.",
+        "Focus fuels growth.", "Consistency wins long-term.", "Train with purpose.",
+        "Results take patience.", "Action builds confidence.", "Growth takes time.",
+        "Stay committed.", "Work beats talent.", "Reps build power.",
+        "Discipline drives progress.", "Keep moving forward.", "Strength comes from struggle.",
+        "Push beyond comfort.", "Effort defines you.", "Keep showing up.",
+        "Build, don’t rush.", "Stay relentless.", "Earn your results.",
+        "Power through doubt.", "Focus on the process.", "Train hard, stay humble.",
+        "Limits are temporary.", "Stay hungry.", "Outwork yesterday.",
+        "Commit to the grind.", "Progress is daily.", "Keep it simple.",
+        "Strength takes consistency.", "Effort never lies.", "Build your momentum.",
+        "Keep your standards high.", "Stay in control.", "Trust the process.",
+        "Earn every rep.", "Consistency over excuses.", "Stay patient, stay strong.",
+        "Grind builds greatness.", "Push with purpose.", "One day at a time.",
+        "Be stronger than excuses.", "Focus. Execute. Repeat.", "Show discipline daily.",
+        "Stay dedicated.", "Results follow effort."
+    ];
+
+    let quoteIndex = Math.floor(Math.random() * quotes.length);
+    const quoteEl = document.getElementById("quoteText");
+
+    function rotateQuote() {
+        quoteEl.style.opacity = 0;
+        setTimeout(() => {
+            quoteEl.innerText = `"${quotes[quoteIndex]}"`;
+            quoteEl.style.opacity = 1;
+            quoteIndex = (quoteIndex + 1) % quotes.length;
+        }, 600);
+    }
+
+    rotateQuote();
+    setInterval(rotateQuote, 8000);
+</script>
+
+</body>
+</html>

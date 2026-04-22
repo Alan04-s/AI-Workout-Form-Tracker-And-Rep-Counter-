@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AI Workout HUD</title>
+    <style>
+        body { 
+            background: #000; margin: 0; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; 
+            height: 100vh; color: #39ff14; font-family: 'Segoe UI', sans-serif; overflow: hidden;
+        }
+
+        /* --- REST OVERLAY (THE UPDATED SECTION) --- */
+        #rest-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(15px);
+            z-index: 1000; display: none; flex-direction: column; justify-content: center; align-items: center;
+            border: 4px solid #39ff14; box-sizing: border-box;
+        }
+        .rest-title { 
+            font-size: 3.5rem; font-weight: 900; letter-spacing: 8px; color: #fff; 
+            text-shadow: 0 0 20px #39ff14; margin-bottom: 10px; 
+        }
+        .timer-display { 
+            font-size: 6rem; font-family: 'Consolas', monospace; color: #39ff14; 
+            text-shadow: 0 0 30px #39ff14; margin: 10px 0; 
+        }
+
+        /* Progress Indicator Style */
+        .progress-indicator {
+            margin: 20px 0;
+            text-align: center;
+            color: #fff;
+            font-size: 1.5rem;
+            text-shadow: 0 0 10px rgba(57, 255, 20, 0.8); /* Small Glow */
+        }
+        .dots { letter-spacing: 5px; color: #39ff14; margin-right: 15px; }
+
+        /* Rotating Messages with Fade */
+        #motivation-box {
+            height: 50px;
+            margin-top: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .motivation-text {
+            font-size: 1.4rem;
+            color: #fff;
+            opacity: 0;
+            transition: opacity 1.5s ease-in-out;
+            text-align: center;
+            max-width: 80%;
+        }
+        .fade-in { opacity: 1; }
+
+        .rest-btn-container { display: flex; gap: 30px; margin-top: 10px; }
+        .rest-btn {
+            background: transparent; border: 2px solid #39ff14; color: #39ff14;
+            padding: 15px 45px; font-size: 1.2rem; font-weight: bold; cursor: pointer;
+            border-radius: 50px; text-transform: uppercase; transition: 0.3s;
+            pointer-events: auto;
+        }
+        .rest-btn:hover { background: #39ff14; color: #000; box-shadow: 0 0 30px #39ff14; }
+
+        /* --- REST OF HUD (UNCHANGED) --- */
+        #loading-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(0,0,0,0.7), rgba(0,0,0,0.9)),
+                        url("{{ url_for('static', filename='images/dumbell.jpg') }}") no-repeat center center/cover;
+            z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center;
+            transition: opacity 0.8s ease-in-out;
+        }
+        .loader-text { font-family: 'Consolas', monospace; font-size: 2.2rem; text-transform: uppercase; letter-spacing: 5px; margin-bottom: 30px; text-shadow: 0 0 15px #39ff14; }
+        .scan-container { width: 300px; height: 4px; background: rgba(57, 255, 20, 0.1); position: relative; border-radius: 10px; overflow: hidden; }
+        .scan-bar { width: 100px; height: 100%; background: #39ff14; box-shadow: 0 0 20px #39ff14; position: absolute; animation: scanning 1.5s linear infinite; }
+        @keyframes scanning { 0% { left: -100px; } 100% { left: 300px; } }
+        .video-box { position: relative; width: 85vw; max-width: 1000px; border: 3px solid #39ff14; border-radius: 20px; box-shadow: 0 0 40px rgba(57, 255, 20, 0.2); overflow: hidden; }
+        img { width: 100%; display: block; }
+        .hud-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; justify-content: space-between; pointer-events: none; padding: 20px; box-sizing: border-box; }
+        .hud-top { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px); border: 1px solid rgba(57, 255, 20, 0.3); padding: 10px 20px; border-radius: 12px; font-size: 1.2rem; letter-spacing: 2px; align-self: center; }
+        .hud-stats { display: flex; justify-content: space-between; width: 100%; }
+        .stat-card { background: rgba(0, 0, 0, 0.7); border: 1px solid #39ff14; padding: 10px 20px; border-radius: 15px; text-align: center; min-width: 120px; }
+        .stat-card span { display: block; font-size: 1.8rem; font-weight: bold; }
+        .stat-label { font-size: 0.7rem; color: #aaa; text-transform: uppercase; }
+        .instruction-box { background: rgba(57, 255, 20, 0.15); backdrop-filter: blur(8px); border: 2px solid #39ff14; padding: 15px; border-radius: 50px; text-align: center; width: 60%; align-self: center; font-size: 1.4rem; font-weight: bold; text-shadow: 0 0 10px #39ff14; }
+        .progress-container { width: 100%; height: 8px; background: rgba(255,255,255,0.1); border-radius: 10px; margin-top: 10px; }
+        .progress-bar { height: 100%; width: 0%; background: #39ff14; box-shadow: 0 0 15px #39ff14; transition: 0.4s; }
+    </style>
+</head>
+<body>
+
+    <div id="rest-overlay">
+        <div class="rest-title">RECOVER & REST</div>
+        <div class="timer-display" id="rest-timer">01:00</div>
+        
+        <div class="rest-btn-container">
+            <button class="rest-btn" onclick="startNextSet()">Start Now</button>
+            <button class="rest-btn" onclick="extendRest()">+1 Min</button>
+        </div>
+
+        <div class="progress-indicator">
+            <span class="dots" id="dot-display">[ ● ● ○ ]</span> Set <span id="current-set-display">2</span> / <span id="total-set-display">3</span>
+        </div>
+
+        <div id="motivation-box">
+            <div id="motivation-text" class="motivation-text">Stay focused. Next set is yours.</div>
+        </div>
+    </div>
+
+    <div id="loading-screen">
+        <div class="loader-text" id="loader-msg">AI Coach Activated</div>
+        <div class="scan-container"><div class="scan-bar"></div></div>
+    </div>
+
+    <div class="video-box">
+        <img src="{{ url_for('video_feed') }}">
+        <div class="hud-overlay">
+            <div class="hud-top">⚡ LIVE BIOMETRIC FEED</div>
+            <div class="hud-stats">
+                <div class="stat-card">
+                    <div class="stat-label">Reps</div>
+                    <span id="reps">0</span>/<span id="target">10</span>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Current Set</div>
+                    <span id="set">1</span>/<span id="total_sets">3</span>
+                </div>
+            </div>
+            <div style="width: 100%; display: flex; flex-direction: column; align-items: center;">
+                <div class="instruction-box" id="status">INITIALIZING...</div>
+                <div class="progress-container"><div class="progress-bar" id="progress"></div></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let timeLeft = 60;
+        let timerInterval = null;
+        let messageInterval = null;
+
+        const motivationMessages = [
+            "Stay focused. Next set is yours.", "Control your breathing.", "You’re doing great — don’t stop now.",
+            "Finish strong.", "Keep pushing — you’ve got this.", "One rep at a time.", "Stay steady, stay strong.",
+            "Focus on your form.", "You’re closer than you think.", "Don’t quit now.", "Feel the burn — embrace it.",
+            "Strong reps only.", "Keep your pace controlled.", "Power through the last few.",
+            "You’re building strength right now.", "Finish what you started.", "Lock in — no distractions.",
+            "Push past your limits.", "Keep that rhythm going.", "Stay in control.", "Every rep counts.",
+            "Keep your core tight.", "Breathe in, breathe out.", "Don’t rush — own each rep.",
+            "You’re getting stronger.", "Stay consistent.", "Hold your form.", "Small steps, big gains.",
+            "Keep the tension.", "No shortcuts — just effort.", "Stay locked in.", "You’re in the zone.",
+            "Push through fatigue.", "Make this rep perfect.", "Keep your head in it.", "Drive the movement.",
+            "Stay balanced and controlled.", "You’re almost there.", "Give it everything.", "Control the weight.",
+            "Finish clean.", "Stay disciplined.", "This is where growth happens.", "Keep grinding.",
+            "Stay sharp.", "Push a little harder.", "No giving up now.", "You’ve come too far.",
+            "Own this set.", "End strong."
+        ];
+
+        function updateTimerUI() {
+            const minutes = Math.floor(timeLeft / 60);
+            const seconds = timeLeft % 60;
+            document.getElementById('rest-timer').innerText = 
+                `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        function rotateMessages() {
+            let i = 0;
+            const textEl = document.getElementById('motivation-text');
+            
+            const changeMsg = () => {
+                textEl.classList.remove('fade-in');
+                setTimeout(() => {
+                    textEl.innerText = motivationMessages[i];
+                    textEl.classList.add('fade-in');
+                    i = (i + 1) % motivationMessages.length;
+                }, 1500);
+            };
+
+            changeMsg();
+            messageInterval = setInterval(changeMsg, 12000);
+        }
+
+        function startNextSet() {
+            clearInterval(timerInterval);
+            clearInterval(messageInterval);
+            fetch('/action/start').then(() => {
+                document.getElementById('rest-overlay').style.display = 'none';
+            });
+        }
+
+        function extendRest() {
+            timeLeft += 60;
+            updateTimerUI();
+        }
+
+        function triggerRest(current, total) {
+            timeLeft = 60;
+            updateTimerUI();
+            
+            // Set Progress Indicators
+            document.getElementById('current-set-display').innerText = current + 1;
+            document.getElementById('total-set-display').innerText = total;
+            
+            let dots = "[ ";
+            for(let i=1; i<=total; i++) {
+                dots += (i <= current + 1) ? "● " : "○ ";
+            }
+            dots += "]";
+            document.getElementById('dot-display').innerText = dots;
+
+            document.getElementById('rest-overlay').style.display = 'flex';
+            rotateMessages();
+            
+            if (timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerUI();
+                if (timeLeft <= 0) startNextSet();
+            }, 1000);
+        }
+
+        // Standard Sync Logic
+        window.addEventListener('load', () => {
+            const msg = document.getElementById('loader-msg');
+            const screen = document.getElementById('loading-screen');
+            setTimeout(() => { msg.innerText = "GET READY"; }, 1800);
+            setTimeout(() => { 
+                screen.style.opacity = '0';
+                setTimeout(() => { screen.style.display = 'none'; }, 800);
+            }, 5000);
+        });
+
+        setInterval(() => {
+            fetch('/get_status')
+                .then(r => r.json())
+                .then(data => {
+                    document.getElementById('reps').innerText = data.reps;
+                    document.getElementById('target').innerText = data.target;
+                    document.getElementById('set').innerText = data.set;
+                    document.getElementById('total_sets').innerText = data.total_sets;
+                    document.getElementById('status').innerText = data.feedback;
+                    document.getElementById('progress').style.width = (data.reps / data.target * 100) + "%";
+
+                    if (data.is_resting && document.getElementById('rest-overlay').style.display !== 'flex') {
+                        triggerRest(data.set, data.total_sets);
+                    }
+                    if (data.finished) window.location.href = "/results";
+                });
+        }, 500);
+    </script>
+</body>
+</html>

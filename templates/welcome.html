@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Fitness Coach</title>
+
+<style>
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+  height: 100vh;
+  overflow: hidden;
+  color: white;
+  background: 
+    linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.9)),
+    url("{{ url_for('static', filename='images/gym-bg.jpg') }}") no-repeat center center/cover;
+}
+
+.particles span {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  background: #39ff14; 
+  border-radius: 50%;
+  opacity: 0.3;
+  animation: floatParticle linear infinite;
+}
+
+@keyframes floatParticle {
+  from { transform: translateY(100vh); }
+  to { transform: translateY(-10vh); }
+}
+
+.container {
+  display: flex;
+  height: 100vh;
+  position: relative;
+  z-index: 2;
+  justify-content: flex-start; 
+}
+
+.left-content {
+  flex: 1.2;
+  padding: 80px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 800px;
+}
+
+h1 {
+  font-size: 4rem;
+  font-family: 'Aptos', sans-serif;
+  color: #39ff14;
+  text-shadow: 0 0 20px rgba(57, 255, 20, 0.4);
+  opacity: 0;
+  animation: fadeIn 1s ease forwards;
+}
+
+h2 {
+  margin-top: 5px;
+  color: #ffffff;
+  font-family: 'Consolas', monospace;
+  font-size: 1.8rem;
+  opacity: 0;
+  transform: translateY(20px);
+  animation: slideUp 1.5s ease forwards;
+  animation-delay: 0.4s;
+}
+
+.description {
+  margin: 30px 0;
+  color: #94adcf; 
+  max-width: 550px;
+  line-height: 1.6;
+  font-size: 1.1rem;
+  opacity: 0;
+  animation: fadeIn 1s ease forwards;
+  animation-delay: 0.8s;
+}
+
+.features {
+  list-style: none;
+  margin-bottom: 40px;
+}
+
+.features li {
+  opacity: 0;
+  margin-bottom: 12px;
+  color: #39ff14;
+  font-weight: 500;
+  animation: fadeIn 0.8s ease forwards;
+}
+
+.features li:nth-child(1) { animation-delay: 1.2s; }
+.features li:nth-child(2) { animation-delay: 1.4s; }
+.features li:nth-child(3) { animation-delay: 1.6s; }
+
+.start-btn {
+  display: inline-block;
+  text-decoration: none;
+  text-align: center;
+  width: 240px;
+  padding: 18px;
+  border-radius: 50px;
+  background: #39ff14;
+  color: black;
+  font-weight: bold;
+  font-size: 1.1rem;
+  letter-spacing: 1px;
+  opacity: 0;
+  animation: popIn 0.6s ease forwards;
+  animation-delay: 1.8s;
+  transition: 0.3s;
+}
+
+.start-btn:hover {
+  transform: scale(1.05);
+  box-shadow: 0 0 30px rgba(57,255,20,0.6);
+}
+
+/* ================= RIGHT SIDE GUIDE (STYLING) ================= */
+
+.right-guide {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 80px;
+}
+
+.guide-box {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(5px);
+  padding: 40px;
+  border-left: 2px solid #39ff14;
+  border-radius: 10px;
+  width: 100%;
+  max-width: 400px;
+  /* Smooth transition for hover */
+  transition: all 0.4s ease;
+  cursor: default;
+}
+
+/* 🔥 HOVER EFFECT: Glows brighter and scales up */
+.guide-box:hover {
+  background: rgba(255, 255, 255, 0.06);
+  transform: scale(1.02);
+  border-left: 4px solid #39ff14;
+  box-shadow: -10px 0 30px rgba(57, 255, 20, 0.15);
+}
+
+.guide-label {
+  font-family: 'Consolas', monospace;
+  font-size: 0.8rem;
+  color: #39ff14;
+  text-transform: uppercase;
+  letter-spacing: 3px;
+  margin-bottom: 10px;
+  opacity: 0.6;
+}
+
+.guide-text {
+  font-size: 2.2rem;
+  font-family: 'Consolas', monospace;
+  color: #ffffff;
+  opacity: 0;
+  transform: translateX(20px);
+  transition: all 0.6s ease-in-out;
+  text-shadow: 0 0 10px rgba(255,255,255,0.2);
+}
+
+.guide-text.show {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ==================================================== */
+
+@keyframes fadeIn { to { opacity: 1; } }
+@keyframes slideUp { to { opacity: 1; transform: translateY(0); } }
+@keyframes popIn {
+  0% { transform: scale(0.9); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 900px) {
+  .container { flex-direction: column; }
+  .left-content { padding: 40px; align-items: center; text-align: center; }
+  .right-guide { padding: 0 0 40px 0; }
+}
+</style>
+</head>
+
+<body>
+
+<div class="particles">
+  <span style="left:15%; animation-duration:7s;"></span>
+  <span style="left:35%; animation-duration:10s;"></span>
+  <span style="left:55%; animation-duration:8s;"></span>
+  <span style="left:75%; animation-duration:12s;"></span>
+  <span style="left:95%; animation-duration:9s;"></span>
+</div>
+
+<div class="container">
+  <div class="left-content">
+    <h1>AI FITNESS COACH</h1>
+    <h2>Track. Improve. Repeat.</h2>
+
+    <div class="description">
+      <p>Train smarter. Master your form with real-time AI analysis. Get stronger.</p>
+      <p style="margin-top: 10px;">Your AI coach tracks every rep and pushes you to improve.</p>
+    </div>
+
+    <ul class="features">
+      <li>✔ Real-time Pose Estimation</li>
+      <li>✔ Rep Counting Accuracy</li>
+      <li>✔ Custom Set & Rep Target Control</li>
+    </ul>
+
+    <a href="{{ url_for('setup') }}" class="start-btn">START WORKOUT</a>
+  </div>
+
+  <div class="right-guide">
+    <div class="guide-box">
+        <div class="guide-label">Instructional Guide</div>
+        <div class="guide-text" id="guideText">Enter your workout</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const steps = [
+  "Choose your workout",
+  "Set your Rep target",
+  "Define total Sets",
+  "Ensure perfect form",
+  "Workout smart!"
+];
+
+let index = 0;
+const textElement = document.getElementById("guideText");
+
+function updateText() {
+  textElement.classList.remove("show");
+
+  setTimeout(() => {
+    textElement.innerText = steps[index];
+    textElement.classList.add("show");
+    index = (index + 1) % steps.length;
+  }, 600);
+}
+
+setTimeout(updateText, 1000); 
+setInterval(updateText, 3500);
+</script>
+
+</body>
+</html>
